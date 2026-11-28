@@ -1,4 +1,5 @@
-import { Navigate, Routes, Route } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import Layout from '@/components/layout/Layout'
 import ProtectedRoute from '@/routes/ProtectedRoute'
@@ -11,8 +12,12 @@ import SettingsPage from '@/pages/SettingsPage'
 import DonationPage from '@/pages/DonationPage'
 import ChatPage from '@/pages/ChatPage'
 import TaskPage from '@/pages/TaskPage'
+import { enableSmoothWheel } from '@/utils/smoothWheel'
 
 export default function App() {
+    const { pathname } = useLocation()
+    useEffect(enableSmoothWheel, [pathname])
+
     return (
         <>
             <Toaster

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 export const FOG_COLOR = "#bc9c7c";
 export const AMBIENT_COLOR = "#f3d3a5";
 export const GRASS_COLOR = "#404f32";
+const POND = { x: -11, z: 3, radius: 3.2 };
 
 // ─── SEEDED RANDOM ───
 export function seededRandom(seed: number) {
@@ -237,19 +238,20 @@ export function createTemple(scene: THREE.Scene) {
         temple.add(pMid);
     }
 
-    const roof1Geo = applyNoise(new THREE.ConeGeometry(3.6, 1.0, 16, 6), 0.08);
+    const roof1Geo = new THREE.ConeGeometry(3.6, 1.0, 16);
     const roof1 = new THREE.Mesh(roof1Geo, roofMat);
     roof1.position.y = 3.2;
     roof1.rotation.y = Math.PI / 4;
     temple.add(roof1);
 
-    const roof2Geo = applyNoise(new THREE.ConeGeometry(2.5, 1.2, 16, 6), 0.08);
+    const roof2Geo = new THREE.ConeGeometry(2.5, 1.2, 16);
     const roof2 = new THREE.Mesh(roof2Geo, roofMat);
     roof2.position.y = 4.0;
     roof2.rotation.y = Math.PI / 4;
     temple.add(roof2);
 
     const lanternMat = new THREE.MeshBasicMaterial({ color: '#ff2200' });
+    const lights: THREE.PointLight[] = [];
     for (let i of [-1, 1]) {
         const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), lanternMat);
         lantern.position.set(i * 1.8, 2.4, 1.2);
@@ -259,12 +261,14 @@ export function createTemple(scene: THREE.Scene) {
         const lLight = new THREE.PointLight('#ff3300', 1.0, 4);
         lLight.position.set(i * 1.8, 2.2, 1.2);
         temple.add(lLight);
+        lights.push(lLight);
     }
 
     temple.position.set(-14, -0.6, -10);
     temple.rotation.y = 0.3;
     temple.scale.setScalar(2.0);
     scene.add(temple);
+    return { lights, material: lanternMat };
 }
 
 export function createWell(scene: THREE.Scene) {
@@ -312,14 +316,14 @@ export function createWell(scene: THREE.Scene) {
 
 export function createPond(scene: THREE.Scene) {
     const pondGroup = new THREE.Group();
-    const pondRadius = 3.2;
+    const pondRadius = POND.radius;
     const random = seededRandom(825);
 
     const waterGeo = new THREE.CylinderGeometry(pondRadius, pondRadius, 0.1, 32);
     const waterMat = new THREE.MeshStandardMaterial({
         color: '#32776c',
         metalness: 0.12,
-        roughness: 0.24,
+        roughness: 0.36,
         emissive: '#10352f',
         emissiveIntensity: 0.33
     });
@@ -377,7 +381,7 @@ export function createPond(scene: THREE.Scene) {
     }
     pondGroup.add(petals);
 
-    pondGroup.position.set(-11, 0, 3);
+    pondGroup.position.set(POND.x, 0, POND.z);
     scene.add(pondGroup);
 }
 
@@ -447,18 +451,13 @@ export function createGrassAndReeds(scene: THREE.Scene) {
         let x = Math.cos(angle) * r;
         let z = Math.sin(angle) * r;
 
-        if (r < 1.3) {
-            grassBaseRotations.push(new THREE.Euler());
-            grassScales.push(1);
-            continue; // Will leave a 0 scale matrix or skip
-        }
-
         const scale = 0.5 + rand() * 0.8;
         dummy.position.set(x, -1, z);
         dummy.rotation.y = rand() * Math.PI;
         dummy.rotation.z = (rand() - 0.5) * 0.35;
         dummy.rotation.x = (rand() - 0.5) * 0.35;
         dummy.scale.set(scale, scale * (1 + rand() * 0.4), scale);
+        if (Math.hypot(x - POND.x, z - POND.z) < POND.radius) dummy.scale.setScalar(0);
         dummy.updateMatrix();
         grassInst.setMatrixAt(i, dummy.matrix);
 
@@ -525,7 +524,7 @@ export function createSun(scene: THREE.Scene) {
     sunLight.shadow.mapSize.set(1536, 1536);
     scene.add(sunLight);
     scene.add(sunLight.target);
-    return sunLight;
+    return { light: sunLight, disc: sun, halo };
 }
 
 export function createMistLayers(scene: THREE.Scene): THREE.Mesh[] {

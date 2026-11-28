@@ -5,11 +5,13 @@ import {
 } from '@/utils/environment3D'
 import { buildMeritTree } from './meritTree'
 
+export type GardenView = 'overview' | 'tree' | 'temple' | 'pond'
+
 export interface TreeRenderer {
     rotate: (delta: number) => void
-    zoom: (closeUp: boolean) => void
-    reset: () => void
+    visit: (view: GardenView, keepRotation?: boolean) => void
     setScore: (score: number) => void
+    setNight: (night: boolean) => void
     dispose: () => void
 }
 
@@ -22,18 +24,30 @@ function paintedTexture(width: number, height: number, paint: (context: CanvasRe
     return new THREE.CanvasTexture(canvas)
 }
 
-function eveningSky() {
-    const texture = paintedTexture(16, 256, context => {
+function gardenSky() {
+    const stops = ([
+        [0, '#6f524c', '#101731'],
+        [0.23, '#a67656', '#212e56'],
+        [0.59, '#ddab73', '#4a5779'],
+        [1, '#e4c295', '#6a6b85']
+    ] as const).map(([offset, evening, night]) => ({ offset, evening: new THREE.Color(evening), night: new THREE.Color(night) }))
+    const tint = new THREE.Color()
+    function paint(context: CanvasRenderingContext2D, blend: number) {
         const gradient = context.createLinearGradient(0, 0, 0, 256)
-        gradient.addColorStop(0, '#6f524c')
-        gradient.addColorStop(0.23, '#a67656')
-        gradient.addColorStop(0.59, '#ddab73')
-        gradient.addColorStop(1, '#e4c295')
+        for (const { offset, evening, night } of stops) gradient.addColorStop(offset, tint.lerpColors(evening, night, blend).getStyle())
         context.fillStyle = gradient
         context.fillRect(0, 0, 16, 256)
-    })
+    }
+    const texture = paintedTexture(16, 256, context => paint(context, 0))
     texture.colorSpace = THREE.SRGBColorSpace
-    return texture
+    const context = (texture.image as HTMLCanvasElement).getContext('2d')
+    return {
+        texture,
+        update(blend: number) {
+            if (context) paint(context, blend)
+            texture.needsUpdate = true
+        }
+    }
 }
 
 function gardenGround(scene: THREE.Scene) {
@@ -93,6 +107,22 @@ function gardenFireflies() {
     }))
 }
 
+function gardenStars() {
+    const random = seededRandom(729)
+    const positions = new Float32Array(186 * 3)
+    for (let index = 0; index < positions.length; index += 3) {
+        const azimuth = random() * Math.PI * 2
+        positions.set([130 * Math.cos(azimuth), 19 + random() * 57, 130 * Math.sin(azimuth)], index)
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    const stars = new THREE.Points(geometry, new THREE.PointsMaterial({
+        color: '#d9e5ff', size: 0.4, transparent: true, opacity: 0, depthWrite: false, fog: false
+    }))
+    stars.visible = false
+    return stars
+}
+
 export function mountTree(view: HTMLElement, score: number, onAvailable: (ready: boolean) => void): TreeRenderer {
     const renderer = new THREE.WebGLRenderer({ antialias: true })
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -104,17 +134,18 @@ export function mountTree(view: HTMLElement, score: number, onAvailable: (ready:
     view.append(renderer.domElement)
 
     const scene = new THREE.Scene()
-    const sky = eveningSky()
-    scene.background = sky
-    scene.fog = new THREE.FogExp2(FOG_COLOR, 0.013)
-    scene.add(new THREE.HemisphereLight(AMBIENT_COLOR, '#4a5544', 1.65))
+    const sky = gardenSky()
+    const fog = new THREE.FogExp2(FOG_COLOR, 0.013)
+    const ambient = new THREE.HemisphereLight(AMBIENT_COLOR, '#4a5544', 1.65)
+    scene.background = sky.texture
+    scene.fog = fog
     const frontLight = new THREE.DirectionalLight('#e2bd8f', 1.28)
     frontLight.position.set(3, 11, 15)
-    scene.add(frontLight)
+    scene.add(ambient, frontLight)
 
     gardenGround(scene)
     const mountains = createMountains(scene)
-    createTemple(scene)
+    const lanterns = createTemple(scene)
     createWell(scene)
     createPond(scene)
     createGrassAndReeds(scene)
@@ -136,18 +167,51 @@ export function mountTree(view: HTMLElement, score: number, onAvailable: (ready:
 
     const tree = buildMeritTree()
     const fireflies = gardenFireflies()
+    const stars = gardenStars()
     tree.update(score)
-    scene.add(tree.group, fireflies)
+    scene.add(tree.group, fireflies, stars)
+
+    const lightColors = ([
+        [fog.color, '#36435f'], [ambient.color, '#abc3ff'], [ambient.groundColor, '#475976'],
+        [frontLight.color, '#9eb8f5'], [sun.light.color, '#bccdff'],
+        [sun.disc.material.color, '#fff5d7'], [sun.halo.material.color, '#91aafd'],
+        [lanterns.material.color, '#ffc576'], ...lanterns.lights.map(light => [light.color, '#ff9949'] as const)
+    ] as const).map(([color, moonlight]) => ({ color, evening: color.clone(), night: new THREE.Color(moonlight) }))
+
+    function lightGarden(blend: number) {
+        const mix = THREE.MathUtils.lerp
+        sky.update(blend)
+        for (const { color, evening, night } of lightColors) color.lerpColors(evening, night, blend)
+        ambient.intensity = mix(1.65, 0.87, blend)
+        frontLight.intensity = mix(1.28, 0.59, blend)
+        sun.light.intensity = mix(2.4, 1.1, blend)
+        sun.disc.position.set(mix(-41, -11, blend), mix(21, 28.6, blend), mix(-65, -90, blend))
+        sun.disc.scale.setScalar(mix(1, 0.58, blend))
+        sun.halo.position.copy(sun.disc.position)
+        sun.halo.scale.setScalar(mix(1, 0.69, blend))
+        for (const light of lanterns.lights) {
+            light.intensity = mix(1, 34, blend)
+            light.distance = mix(4, 9, blend)
+        }
+        fireflies.material.opacity = mix(0.76, 0.96, blend)
+        fireflies.material.size = mix(0.24, 0.43, blend)
+        stars.visible = blend > 0.01
+        stars.material.opacity = 0.82 * blend
+    }
 
     const camera = new THREE.PerspectiveCamera(41, 1, 0.1, 180)
-    const sceneCenter = new THREE.Vector3(-4.7, 4.72, -1.8)
-    const treeCenter = new THREE.Vector3(0, 4.8, 0)
-    const focus = new THREE.Vector3()
-    const initial = 0.19
-    let yaw = initial
-    let targetYaw = initial
-    let zoom = 0
-    let targetZoom = 0
+    const views = {
+        overview: { focus: new THREE.Vector3(-4.7, 4.72, -1.8), yaw: 0.19, pitch: 0.14, distance: 26.2, fit: 1.6 },
+        tree: { focus: new THREE.Vector3(0, 4.8, 0), yaw: 0.28, pitch: 0.12, distance: 18.3, fit: 1.12 },
+        temple: { focus: new THREE.Vector3(-13.5, 3.65, -8.5), yaw: 0.14, pitch: 0.06, distance: 15.7, fit: 1.24 },
+        pond: { focus: new THREE.Vector3(-11, -0.72, 3), yaw: 0.48, pitch: 0.61, distance: 11.4, fit: 1.18 }
+    } satisfies Record<GardenView, { focus: THREE.Vector3; yaw: number; pitch: number; distance: number; fit: number }>
+    let target = views.overview
+    const focus = target.focus.clone()
+    let { yaw, pitch, distance, fit } = target
+    let targetYaw = yaw
+    let nightBlend = 0
+    let targetNight = 0
     let frame = 0
     let lastFrame = -Infinity
     let hasSize = false
@@ -159,24 +223,32 @@ export function mountTree(view: HTMLElement, score: number, onAvailable: (ready:
     function draw(now: number) {
         frame = 0
         if (!hasSize || lost || !visible) return
-        const moving = Math.abs(targetYaw - yaw) > 0.002 || Math.abs(targetZoom - zoom) > 0.002
-        if (!moving && announced && !motion.matches && now - lastFrame < 35) {
+        const changingLight = Math.abs(targetNight - nightBlend) > 0.002
+        const movingCamera = focus.distanceToSquared(target.focus) > 0.0001 || Math.abs(targetYaw - yaw) > 0.002
+            || Math.abs(pitch - target.pitch) > 0.002 || Math.abs(distance - target.distance) > 0.005 || Math.abs(fit - target.fit) > 0.002
+        const elapsed = now - lastFrame
+        if (!movingCamera && !changingLight && announced && !motion.matches && elapsed < 35) {
             invalidate()
             return
         }
         lastFrame = now
-        const ease = motion.matches || !moving ? 1 : 0.18
+        const ease = motion.matches || !movingCamera ? 1 : 1 - Math.exp(-elapsed / 115)
+        focus.lerp(target.focus, ease)
         yaw = THREE.MathUtils.lerp(yaw, targetYaw, ease)
-        zoom = THREE.MathUtils.lerp(zoom, targetZoom, ease)
+        pitch = THREE.MathUtils.lerp(pitch, target.pitch, ease)
+        distance = THREE.MathUtils.lerp(distance, target.distance, ease)
+        fit = THREE.MathUtils.lerp(fit, target.fit, ease)
+        const nextNight = changingLight && !motion.matches ? THREE.MathUtils.lerp(nightBlend, targetNight, 0.14) : targetNight
+        if (nextNight !== nightBlend) {
+            nightBlend = nextNight
+            lightGarden(nightBlend)
+        }
 
-        const fit = Math.max(1, 1.60 / camera.aspect)
-        const distance = THREE.MathUtils.lerp(26.2 * fit, 18.3 * Math.max(1, 1.12 / camera.aspect), zoom)
-        const pitch = THREE.MathUtils.lerp(0.14, 0.12, zoom)
-        focus.copy(sceneCenter).lerp(treeCenter, zoom)
+        const cameraDistance = distance * Math.max(1, fit / camera.aspect)
         const orbitX = Math.sin(yaw)
         const orbitZ = Math.cos(yaw)
-        const radius = Math.cos(pitch) * distance
-        camera.position.set(focus.x + orbitX * radius, focus.y + Math.sin(pitch) * distance, focus.z + orbitZ * radius)
+        const radius = Math.cos(pitch) * cameraDistance
+        camera.position.set(focus.x + orbitX * radius, focus.y + Math.sin(pitch) * cameraDistance, focus.z + orbitZ * radius)
         camera.lookAt(focus)
 
         // The near ridge crosses the garden when the camera pulls back to fit a narrow screen.
@@ -192,7 +264,7 @@ export function mountTree(view: HTMLElement, score: number, onAvailable: (ready:
         }
         renderer.render(scene, camera)
         if (!announced) { announced = true; onAvailable(true) }
-        if (moving || !motion.matches) invalidate()
+        if (movingCamera || changingLight || !motion.matches) invalidate()
     }
 
     function invalidate() {
@@ -237,13 +309,16 @@ export function mountTree(view: HTMLElement, score: number, onAvailable: (ready:
 
     return {
         rotate(delta) { targetYaw += delta; invalidate() },
-        zoom(closeUp) { targetZoom = closeUp ? 1 : 0; invalidate() },
-        reset() {
-            targetYaw = initial + Math.round((yaw - initial) / (2 * Math.PI)) * 2 * Math.PI
-            targetZoom = 0
+        visit(view, keepRotation = false) {
+            target = views[view]
+            if (!keepRotation) {
+                const turn = 2 * Math.PI
+                targetYaw = target.yaw + Math.round((yaw - target.yaw) / turn) * turn
+            }
             invalidate()
         },
         setScore(value) { tree.update(value); renderer.shadowMap.needsUpdate = true; invalidate() },
+        setNight(enabled) { targetNight = Number(enabled); invalidate() },
         dispose() {
             sizeObserver.disconnect()
             visibility.disconnect()
@@ -260,10 +335,10 @@ export function mountTree(view: HTMLElement, score: number, onAvailable: (ready:
                 if (object instanceof THREE.InstancedMesh) object.dispose()
             })
             materials.forEach(material => material.dispose())
-            sky.dispose()
+            sky.texture.dispose()
             mistTexture.dispose()
             fireflies.material.map?.dispose()
-            sun.shadow.dispose()
+            sun.light.shadow.dispose()
             renderer.dispose()
             renderer.forceContextLoss()
             renderer.domElement.remove()

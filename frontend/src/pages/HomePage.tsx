@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownRight, ArrowRight, AudioLines, BookOpen, Flame, Leaf, Plus } from 'lucide-react'
-import { LotusIcon } from '@/components/icons/NatureIcons'
 import { useAuth } from '@/contexts/AuthContext'
 import { karmaApi } from '@/api/karma.api'
 import { KarmaTreeCanvas } from '@/components/KarmaTree3D'
-import { treeGrowth } from '@/components/treeGrowth.js'
 import { formatDate, formatNumber, PageHeading, StatePanel } from '@/components/ui/Workspace'
 import type { KarmaLog } from '@/types'
 
@@ -13,7 +11,6 @@ export default function HomePage() {
     const { user } = useAuth()
     const stats = user?.stats
     const score = (stats?.ducTotal ?? 0) - (stats?.toiTotal ?? 0)
-    const growth = treeGrowth(score)
     const [recent, setRecent] = useState<KarmaLog[] | null>(null)
     const [failed, setFailed] = useState(false)
 
@@ -41,14 +38,7 @@ export default function HomePage() {
                     <Link className="button outline-brick" to="/karma?new=toi"><Plus size={17} />Ghi tội</Link>
                 </section>
             </div>
-            <section className="tree-panel tree-background" aria-labelledby="tree-title">
-                <KarmaTreeCanvas score={score} />
-                <header className="tree-heading">
-                    <span className="tree-symbol"><LotusIcon aria-hidden="true" /></span>
-                    <div><h2 id="tree-title">Cây công đức</h2><p>{growth.label}</p></div>
-                </header>
-                <div className="tree-score"><strong>{formatNumber(score)}</strong><span>Điểm ròng</span></div>
-            </section>
+            <KarmaTreeCanvas score={score} />
             <section className="panel metrics-panel" aria-label="Điểm của bạn">
                 <dl className="metrics">
                     {metrics.map(({ label, value, icon: Icon, tone }) => (
