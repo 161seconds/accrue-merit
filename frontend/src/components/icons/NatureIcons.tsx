@@ -1,38 +1,40 @@
-import { SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 
 // 🪷 Lotus
 export function LotusIcon(props: SVGProps<SVGSVGElement>) {
+  const id = useId();
+  const paint = (part: string) => "url(#" + id + "-" + part + ")";
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" {...props}>
       <defs>
-        <linearGradient id="petalDark_lotus" x1="64" y1="18" x2="64" y2="100">
-          <stop offset="0%" stopColor="#ff5f9f" />
-          <stop offset="100%" stopColor="#f43f86" />
+        <linearGradient id={id + "-dark"} gradientUnits="userSpaceOnUse" x1="64" y1="18" x2="64" y2="100">
+          <stop offset="0%" stopColor="var(--lotus-mid, #ff5f9f)" />
+          <stop offset="100%" stopColor="var(--lotus-edge, #f43f86)" />
         </linearGradient>
-        <linearGradient id="petalMid_lotus" x1="64" y1="32" x2="64" y2="104">
-          <stop offset="0%" stopColor="#ff8fbc" />
-          <stop offset="100%" stopColor="#f85f9e" />
+        <linearGradient id={id + "-mid"} gradientUnits="userSpaceOnUse" x1="64" y1="32" x2="64" y2="104">
+          <stop offset="0%" stopColor="var(--lotus-light, #ff8fbc)" />
+          <stop offset="100%" stopColor="var(--lotus-mid, #f85f9e)" />
         </linearGradient>
-        <linearGradient id="petalLight_lotus" x1="64" y1="42" x2="64" y2="106">
-          <stop offset="0%" stopColor="#ffd0e2" />
-          <stop offset="100%" stopColor="#ff9fc6" />
+        <linearGradient id={id + "-light"} gradientUnits="userSpaceOnUse" x1="64" y1="42" x2="64" y2="106">
+          <stop offset="0%" stopColor="var(--lotus-light, #ffd0e2)" />
+          <stop offset="100%" stopColor="var(--lotus-mid, #ff9fc6)" />
         </linearGradient>
-        <linearGradient id="leafGreen_lotus" x1="64" y1="86" x2="64" y2="122">
-          <stop offset="0%" stopColor="#7ac943" />
-          <stop offset="100%" stopColor="#4f9f2f" />
+        <linearGradient id={id + "-leaf"} gradientUnits="userSpaceOnUse" x1="64" y1="86" x2="64" y2="122">
+          <stop offset="0%" stopColor="var(--lotus-mid, #7ac943)" />
+          <stop offset="100%" stopColor="var(--lotus-edge, #4f9f2f)" />
         </linearGradient>
       </defs>
-      <path d="M64 101C34 94 19 70 16 38C39 37 59 57 64 101Z" fill="url(#petalDark_lotus)" />
-      <path d="M64 101C94 94 109 70 112 38C89 37 69 57 64 101Z" fill="url(#petalDark_lotus)" />
-      <path d="M64 101C42 84 36 52 47 24C68 29 78 67 64 101Z" fill="url(#petalDark_lotus)" />
-      <path d="M64 101C86 84 92 52 81 24C60 29 50 67 64 101Z" fill="url(#petalDark_lotus)" />
-      <path d="M64 101C43 73 47 35 64 12C81 35 85 73 64 101Z" fill="url(#petalMid_lotus)" />
-      <path d="M64 103C42 95 27 76 27 54C45 58 62 75 64 103Z" fill="url(#petalLight_lotus)" />
-      <path d="M64 103C86 95 101 76 101 54C83 58 66 75 64 103Z" fill="url(#petalLight_lotus)" />
-      <path d="M64 104C49 84 51 54 64 36C77 54 79 84 64 104Z" fill="url(#petalMid_lotus)" />
-      <path d="M64 101C44 117 22 110 11 95C29 82 52 86 64 101Z" fill="url(#leafGreen_lotus)" />
-      <path d="M64 101C84 117 106 110 117 95C99 82 76 86 64 101Z" fill="url(#leafGreen_lotus)" />
-      <path d="M64 99C73 106 75 116 64 124C53 116 55 106 64 99Z" fill="url(#leafGreen_lotus)" />
+      <path d="M64 101C34 94 19 70 16 38C39 37 59 57 64 101Z" fill={paint("dark")} />
+      <path d="M64 101C94 94 109 70 112 38C89 37 69 57 64 101Z" fill={paint("dark")} />
+      <path d="M64 101C42 84 36 52 47 24C68 29 78 67 64 101Z" fill={paint("dark")} />
+      <path d="M64 101C86 84 92 52 81 24C60 29 50 67 64 101Z" fill={paint("dark")} />
+      <path d="M64 101C43 73 47 35 64 12C81 35 85 73 64 101Z" fill={paint("mid")} />
+      <path d="M64 103C42 95 27 76 27 54C45 58 62 75 64 103Z" fill={paint("light")} />
+      <path d="M64 103C86 95 101 76 101 54C83 58 66 75 64 103Z" fill={paint("light")} />
+      <path d="M64 104C49 84 51 54 64 36C77 54 79 84 64 104Z" fill={paint("mid")} />
+      <path d="M64 101C44 117 22 110 11 95C29 82 52 86 64 101Z" fill={paint("leaf")} />
+      <path d="M64 101C84 117 106 110 117 95C99 82 76 86 64 101Z" fill={paint("leaf")} />
+      <path d="M64 99C73 106 75 116 64 124C53 116 55 106 64 99Z" fill={paint("leaf")} />
     </svg>
   );
 }

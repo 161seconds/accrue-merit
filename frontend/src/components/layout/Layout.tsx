@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { AudioLines, BookOpen, CalendarDays, Flame, HandHeart, LayoutGrid, ListChecks, Menu, MessagesSquare, Settings, Sprout, X } from 'lucide-react'
+import { AudioLines, BookOpen, CalendarDays, Flame, HandHeart, LayoutGrid, ListChecks, Menu, MessagesSquare, Settings, X } from 'lucide-react'
+import { LotusIcon } from '@/components/icons/NatureIcons'
 import { useAuth } from '@/contexts/AuthContext'
 
 const primary = [
@@ -20,7 +21,7 @@ const secondary = [
 export function Brand() {
     return (
         <Link to="/" className="brand" aria-label="Tích Đức, trang chủ">
-            <span className="brand-mark"><Sprout size={23} strokeWidth={1.8} /></span>
+            <span className="brand-mark"><LotusIcon className="brand-lotus" aria-hidden="true" /></span>
             <span>Tích Đức</span>
         </Link>
     )

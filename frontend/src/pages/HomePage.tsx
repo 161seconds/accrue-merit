@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownRight, ArrowRight, AudioLines, BookOpen, Flame, Leaf, Plus, Sprout } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, AudioLines, BookOpen, Flame, Leaf, Plus } from 'lucide-react'
+import { LotusIcon } from '@/components/icons/NatureIcons'
 import { useAuth } from '@/contexts/AuthContext'
 import { karmaApi } from '@/api/karma.api'
 import { KarmaTreeCanvas } from '@/components/KarmaTree3D'
@@ -33,34 +34,31 @@ export default function HomePage() {
 
     return (
         <>
-            <PageHeading title="Vườn công đức">Chào {user?.name || 'bạn'}. Ghi lại những việc thiện và điều bạn muốn thay đổi.</PageHeading>
-            <div className="garden-grid">
-                <section className="tree-panel tree-background" aria-labelledby="tree-title">
-                    <KarmaTreeCanvas score={score} />
-                    <header className="tree-heading">
-                        <span className="tree-symbol"><Sprout size={18} /></span>
-                        <div><h2 id="tree-title">Cây công đức</h2><p>{growth.label}</p></div>
-                    </header>
-                    <div className="tree-score"><strong>{formatNumber(score)}</strong><span>Điểm ròng</span></div>
+            <div className="garden-intro">
+                <PageHeading title="Vườn công đức">Chào {user?.name || 'bạn'}. Hôm nay bạn muốn ghi lại điều gì?</PageHeading>
+                <section className="journal-actions" aria-label="Ghi vào nhật ký">
+                    <Link className="button primary" to="/karma?new=duc"><Plus size={17} />Ghi đức</Link>
+                    <Link className="button outline-brick" to="/karma?new=toi"><Plus size={17} />Ghi tội</Link>
                 </section>
-                <div className="garden-aside">
-                    <section className="panel metrics-panel">
-                        <h2>Điểm của bạn</h2>
-                        <dl className="metrics">
-                            {metrics.map(({ label, value, icon: Icon, tone }) => (
-                                <div key={label} className="metric-row">
-                                    <dt><span className={'icon-tile ' + tone}><Icon size={18} /></span>{label}</dt>
-                                    <dd>{formatNumber(value ?? 0)}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </section>
-                    <section className="journal-actions" aria-label="Ghi vào nhật ký">
-                        <Link className="button primary" to="/karma?new=duc"><Plus size={19} />Ghi đức</Link>
-                        <Link className="button outline-brick" to="/karma?new=toi"><Plus size={19} />Ghi tội</Link>
-                    </section>
-                </div>
             </div>
+            <section className="tree-panel tree-background" aria-labelledby="tree-title">
+                <KarmaTreeCanvas score={score} />
+                <header className="tree-heading">
+                    <span className="tree-symbol"><LotusIcon aria-hidden="true" /></span>
+                    <div><h2 id="tree-title">Cây công đức</h2><p>{growth.label}</p></div>
+                </header>
+                <div className="tree-score"><strong>{formatNumber(score)}</strong><span>Điểm ròng</span></div>
+            </section>
+            <section className="panel metrics-panel" aria-label="Điểm của bạn">
+                <dl className="metrics">
+                    {metrics.map(({ label, value, icon: Icon, tone }) => (
+                        <div key={label} className="metric-row">
+                            <dt><span className={'icon-tile ' + tone}><Icon size={18} /></span>{label}</dt>
+                            <dd>{formatNumber(value ?? 0)}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </section>
             <section className="recent-section">
                 <header className="section-heading"><h2>Nhật ký gần đây</h2><Link className="text-link" to="/karma">Xem nhật ký <ArrowRight size={16} /></Link></header>
                 <div className="panel recent-panel">

@@ -10,3 +10,8 @@ export function treeGrowth(score) {
     if (score < 25) return early
     return score < 80 ? growing : full
 }
+
+/** @param {number} score @param {number} available */
+export function fruitClusterCount(score, available) {
+    return Number.isFinite(score) ? Math.min(available, Math.max(0, Math.floor(score / 10))) : 0
+}

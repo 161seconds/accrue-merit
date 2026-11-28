@@ -43,8 +43,11 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
         <main className="auth-page">
             <aside className="auth-visual tree-background">
                 <Brand />
-                <img className="auth-tree" src="/tree-preview.webp" alt="" />
-                <div className="auth-visual-copy"><strong>Vườn công đức</strong><p>Ghi lại việc thiện, vun trồng khu vườn của bạn.</p></div>
+                <picture className="auth-tree">
+                    <source media="(max-width: 810px)" srcSet="/garden-scene.webp" />
+                    <img src="/garden-portrait.webp" alt="" />
+                </picture>
+                <div className="auth-visual-copy"><strong>Vườn công đức</strong><p>Ghi việc thiện và theo dõi sự thay đổi của cây công đức.</p></div>
             </aside>
             <div className="auth-main">
                 <section className="auth-form">
