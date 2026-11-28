@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { AudioLines, BookOpen, CalendarDays, Flame, HandHeart, LayoutGrid, ListChecks, Menu, MessagesSquare, Settings, X } from 'lucide-react'
+import { AudioLines, BookOpen, CalendarDays, Flame, HandHeart, LayoutGrid, Menu, MessagesSquare, Settings, X } from 'lucide-react'
 import { LotusIcon } from '@/components/icons/NatureIcons'
 import { useAuth } from '@/contexts/AuthContext'
 
 const primary = [
-    { to: '/', label: 'Khu vườn', short: 'Vườn', icon: LayoutGrid },
-    { to: '/karma', label: 'Nhật ký', short: 'Nhật ký', icon: BookOpen },
     { to: '/incense', label: 'Thắp nhang', short: 'Thắp nhang', icon: Flame },
+    { to: '/garden', label: 'Khu vườn', short: 'Vườn', icon: LayoutGrid },
+    { to: '/karma', label: 'Nhật ký', short: 'Nhật ký', icon: BookOpen },
     { to: '/wooden-fish', label: 'Gõ mõ', short: 'Gõ mõ', icon: AudioLines },
-    { to: '/tasks', label: 'Nhiệm vụ', short: 'Nhiệm vụ', icon: ListChecks },
 ]
 
 const secondary = [
@@ -47,7 +46,7 @@ export default function Layout() {
                 <nav className="sidebar-nav" aria-label="Điều hướng chính">
                     <span className="nav-label">Không gian</span>
                     {primary.map(({ to, label, icon: Icon }) => (
-                        <NavLink key={to} to={to} end={to === '/'} className="nav-link"><Icon size={19} />{label}</NavLink>
+                        <NavLink key={to} to={to} className="nav-link"><Icon size={19} />{label}</NavLink>
                     ))}
                     <span className="nav-label">Tiện ích</span>
                     {secondary.map(({ to, label, icon: Icon }) => (
@@ -88,7 +87,7 @@ export default function Layout() {
             </div>
             <nav className="bottom-nav" aria-label="Điều hướng chính">
                 {primary.map(({ to, short, icon: Icon }) => (
-                    <NavLink key={to} to={to} end={to === '/'}><Icon size={21} /><span>{short}</span></NavLink>
+                    <NavLink key={to} to={to}><Icon size={21} /><span>{short}</span></NavLink>
                 ))}
             </nav>
         </div>

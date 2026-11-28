@@ -1,6 +1,6 @@
 # AccrueMerit
 
-AccrueMerit is a karma journal with a 3D karma tree, daily missions, an incense simulation, and a virtual wooden fish. The React/Vite frontend calls an ASP.NET Core API backed by MongoDB.
+AccrueMerit opens on a virtual incense ritual with optional saved wishes. The app also includes a 3D merit garden, a karma journal, and a virtual wooden fish. The React/Vite frontend calls an ASP.NET Core API backed by MongoDB.
 
 [Backend feature inventory and API contracts](backend/FUNCTIONAL_INVENTORY.md)
 

@@ -47,12 +47,11 @@ export default function AuthPage({ register = false }: { register?: boolean }) {
                     <source media="(max-width: 810px)" srcSet="/garden-scene.webp" />
                     <img src="/garden-portrait.webp" alt="" />
                 </picture>
-                <div className="auth-visual-copy"><strong>Vườn công đức</strong><p>Ghi việc thiện và theo dõi sự thay đổi của cây công đức.</p></div>
+                <div className="auth-visual-copy"><strong>Vườn công đức</strong><p>Thắp nhang và lưu lời nguyện của bạn.</p></div>
             </aside>
             <div className="auth-main">
                 <section className="auth-form">
                     <h1>{register ? 'Tạo tài khoản' : 'Chào bạn trở lại'}</h1>
-                    <p>{register ? 'Bắt đầu khu vườn công đức của riêng bạn.' : 'Đăng nhập để tiếp tục chăm sóc khu vườn.'}</p>
                     <form className="form-stack" onSubmit={submit}>
                         {register && <label className="field"><span>Tên hiển thị</span><input name="name" autoComplete="name" required maxLength={50} /></label>}
                         <label className="field"><span>Tên tài khoản</span>

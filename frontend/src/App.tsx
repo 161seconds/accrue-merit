@@ -11,7 +11,6 @@ import WoodenFishPage from '@/pages/WoodenFishPage'
 import SettingsPage from '@/pages/SettingsPage'
 import DonationPage from '@/pages/DonationPage'
 import ChatPage from '@/pages/ChatPage'
-import TaskPage from '@/pages/TaskPage'
 import { enableSmoothWheel } from '@/utils/smoothWheel'
 
 export default function App() {
@@ -38,12 +37,12 @@ export default function App() {
                 <Route path="/register" element={<AuthPage key="register" register />} />
                 <Route element={<ProtectedRoute />}>
                     <Route element={<Layout />}>
-                        <Route path="/" element={<HomePage />} />
-                        <Route path="/karma" element={<KarmaPage />} />
+                        <Route index element={<Navigate to="/incense" replace />} />
                         <Route path="/incense" element={<IncensePage />} />
+                        <Route path="/garden" element={<HomePage />} />
+                        <Route path="/karma" element={<KarmaPage />} />
                         <Route path="/wooden-fish" element={<WoodenFishPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
-                        <Route path="/tasks" element={<TaskPage />} />
                         <Route path="/donate" element={<DonationPage />} />
                         <Route path="/chat" element={<ChatPage />} />
                     </Route>

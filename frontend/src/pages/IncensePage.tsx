@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Flame, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { wishApi } from '@/api/wish.api'
+import IncenseTrack from '@/components/IncenseTrack'
 import Dialog from '@/components/ui/Dialog'
 import { apiMessage, formatDate, PageHeading, StatePanel } from '@/components/ui/Workspace'
 import type { Wish } from '@/types'
@@ -16,10 +17,10 @@ export default function IncensePage() {
     const [wishes, setWishes] = useState<Wish[] | null>(null)
     const [error, setError] = useState('')
     const [content, setContent] = useState('')
-    const [litAt, setLitAt] = useState(0)
+    const [burning, setBurning] = useState(false)
+    const [playback, setPlayback] = useState(0)
     const [busy, setBusy] = useState(false)
     const [deleting, setDeleting] = useState<Wish | null>(null)
-    const burning = litAt > 0
 
     useEffect(() => {
         let current = true
@@ -30,10 +31,15 @@ export default function IncensePage() {
     }, [])
 
     useEffect(() => {
-        if (!litAt) return
-        const timer = window.setTimeout(() => setLitAt(0), 60_000)
+        if (!playback) return
+        const timer = window.setTimeout(() => setBurning(false), 60_000)
         return () => window.clearTimeout(timer)
-    }, [litAt])
+    }, [playback])
+
+    function light() {
+        setBurning(true)
+        setPlayback(previous => previous + 1)
+    }
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -44,7 +50,7 @@ export default function IncensePage() {
             const response = await wishApi.create({ category: String(fields.get('category')), incense_type: String(fields.get('incense')), content: content.trim() })
             setContent('')
             setWishes(previous => [response.data.result, ...(previous ?? [])].slice(0, 20))
-            setLitAt(Date.now())
+            light()
             toast.success('Đã lưu lời nguyện.')
         } catch (error) {
             toast.error(apiMessage(error, 'Chưa lưu được lời nguyện.'))
@@ -70,17 +76,23 @@ export default function IncensePage() {
 
     return (
         <>
-            <PageHeading title="Thắp nhang">Ghi một lời nguyện cho bạn hoặc người thân.</PageHeading>
+            <PageHeading title="Thắp nhang">Dành một phút tĩnh tâm.</PageHeading>
             <div className="split-grid incense-grid">
-                <figure className={'incense-visual' + (burning ? ' is-burning' : '')}>
-                    <div className="incense-halo" aria-hidden="true" />
-                    <div className="incense-art" aria-hidden="true">
-                        <i className="incense-stick" /><i className="incense-stick" /><i className="incense-stick" />
-                        <i className="incense-smoke" /><i className="incense-smoke" />
-                        <div className="incense-bowl" />
-                    </div>
-                    <figcaption aria-live="polite"><span />{burning ? 'Nhang đang cháy' : 'Chưa thắp nhang'}</figcaption>
-                </figure>
+                <div className="incense-ritual">
+                    <figure className={'incense-visual' + (burning ? ' is-burning' : '')}>
+                        <div className="incense-halo" aria-hidden="true" />
+                        <div className="incense-art" aria-hidden="true">
+                            <i className="incense-stick" /><i className="incense-stick" /><i className="incense-stick" />
+                            <i className="incense-smoke" /><i className="incense-smoke" />
+                            <div className="incense-bowl" />
+                        </div>
+                        <button className="button incense-light" type="button" onClick={light}>
+                            <Flame size={18} />Thắp nhang
+                        </button>
+                        <figcaption aria-live="polite"><span />{burning ? 'Nhang đang cháy' : 'Chưa thắp nhang'}</figcaption>
+                    </figure>
+                    {playback > 0 && <IncenseTrack playback={playback} />}
+                </div>
                 <section className="panel form-panel">
                     <h2>Lời nguyện mới</h2>
                     <form className="form-stack" onSubmit={submit}>
@@ -89,7 +101,7 @@ export default function IncensePage() {
                             <label className="field"><span>Loại nhang</span><select name="incense">{incenseTypes.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
                         </div>
                         <label className="field"><span>Lời nguyện</span><textarea maxLength={300} rows={4} value={content} required onChange={event => setContent(event.target.value)} /></label>
-                        <button className="button primary" type="submit" disabled={busy}><Flame size={18} />{busy ? 'Đang thắp…' : 'Thắp nhang'}</button>
+                        <button className="button" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Thắp và lưu lời nguyện'}</button>
                     </form>
                 </section>
             </div>
