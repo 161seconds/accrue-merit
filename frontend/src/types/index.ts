@@ -30,7 +30,7 @@ export interface KarmaLog {
     title: string
     description?: string
     points: number
-    category: string
+    category: string | null
     created_at: string
 }
 

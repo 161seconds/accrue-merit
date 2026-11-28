@@ -17,7 +17,7 @@ The solution follows the Pegaxus project boundaries.
 
 ## Run locally
 
-Install the .NET 10 SDK and Node.js 20 or later. The API uses MongoDB Atlas or a local replica set because updating a karma entry and its score must commit in one transaction.
+Install the .NET 10 SDK, Node.js 22.13 or later, and pnpm 11.8.0. The API uses MongoDB Atlas or a local replica set because updating a karma entry and its score must commit in one transaction.
 
 1. Reuse `backend/.env` or copy [backend/.env.example](backend/.env.example) to `backend/.env`. Set `MONGODB_URI` to your database and give each JWT secret at least 32 UTF-8 bytes. For a new database, run the command below twice to generate separate secrets.
 
@@ -34,11 +34,11 @@ Install the .NET 10 SDK and Node.js 20 or later. The API uses MongoDB Atlas or a
 3. In a second terminal, start the frontend.
 
    ```bash
-   npm --prefix frontend ci
-   npm --prefix frontend run dev
+   pnpm -C frontend install --frozen-lockfile
+   pnpm -C frontend dev
    ```
 
-The frontend runs at `http://localhost:5173`. Its Vite proxy forwards `/api` to port 5000. Swagger opens at `http://localhost:5000/api-docs`, and the health endpoint is `http://localhost:5000/health`.
+The frontend runs at `http://localhost:5173`. By default, its Vite proxy forwards `/api` to port 5000. A configured `VITE_API_URL` overrides the proxy. Swagger opens at `http://localhost:5000/api-docs`, and the health endpoint is `http://localhost:5000/health`.
 
 ### Local MongoDB replica set
 
@@ -62,7 +62,7 @@ docker exec accrue-mongo mongosh --port 27018 --eval 'rs.initiate({_id:"rs0",mem
 dotnet build backend/AccrueMerit.slnx -c Release
 $env:ACCRUE_TEST_MONGODB_URI = 'mongodb://127.0.0.1:27018/?replicaSet=rs0'
 dotnet test backend/AccrueMerit.slnx -c Release
-npm --prefix frontend run build:check
+pnpm -C frontend run build:check
 ```
 
 Use a test cluster for `ACCRUE_TEST_MONGODB_URI`. The integration tests create and delete their own databases.

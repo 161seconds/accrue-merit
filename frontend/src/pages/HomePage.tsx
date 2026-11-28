@@ -1,94 +1,78 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowDownRight, ArrowRight, AudioLines, BookOpen, Flame, Leaf, Plus, Sprout } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { useNavigate } from 'react-router-dom'
-import Ornament from '@/components/ui/Ornament'
+import { karmaApi } from '@/api/karma.api'
 import { KarmaTreeCanvas } from '@/components/KarmaTree3D'
-import { Zap } from 'lucide-react'
-import { LotusIcon } from '@/components/ui/Icons'
-
-const CLUSTER_THRESHOLD = 50
+import { treeGrowth } from '@/components/treeGrowth.js'
+import { formatDate, formatNumber, PageHeading, StatePanel } from '@/components/ui/Workspace'
+import type { KarmaLog } from '@/types'
 
 export default function HomePage() {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const stats = user?.stats
-  const totalPoints = stats ? stats.ducTotal : 0
+    const { user } = useAuth()
+    const stats = user?.stats
+    const score = (stats?.ducTotal ?? 0) - (stats?.toiTotal ?? 0)
+    const growth = treeGrowth(score)
+    const [recent, setRecent] = useState<KarmaLog[] | null>(null)
+    const [failed, setFailed] = useState(false)
 
-  return (
-    <div className="relative flex flex-col items-center justify-between flex-1 w-full h-full min-h-[650px] py-12 bg-transparent">
+    useEffect(() => {
+        let current = true
+        karmaApi.getAll({ limit: 3 }).then(response => {
+            if (current) setRecent(response.data.result.logs)
+        }).catch(() => { if (current) setFailed(true) })
+        return () => { current = false }
+    }, [])
 
-      {/* --- LỚP 3D BACKGROUND --- */}
-      <div className="absolute inset-0 z-0">
-        <KarmaTreeCanvas totalPoints={totalPoints} onAddPoint={() => { }} />
-      </div>
+    const metrics = [
+        { label: 'Tổng đức', value: stats?.ducTotal, icon: Leaf, tone: 'green' },
+        { label: 'Tổng tội', value: stats?.toiTotal, icon: ArrowDownRight, tone: 'brick' },
+        { label: 'Lần gõ mõ', value: stats?.moCount, icon: AudioLines, tone: 'ochre' },
+        { label: 'Ngày liên tiếp', value: stats?.streak, icon: Flame, tone: 'ochre' },
+    ]
 
-      {/* --- PHẦN TOP: TIÊU ĐỀ --- */}
-      <div className="relative z-10 flex flex-col items-center w-full px-6 mt-8 pointer-events-none">
-        <div className="absolute top-[20%] left-[-5%] w-[110%] h-[70px] rounded-[50%] bg-[radial-gradient(ellipse_100%_40%_at_50%_50%,rgba(240,230,200,0.06)_0%,transparent_70%)] blur-[20px] animate-pulse" />
-
-        <div className="text-center animate-[fadeIn_0.9s_ease]">
-          <div className="text-[10px] tracking-[0.4em] text-gold-dim uppercase mb-2 drop-shadow-md">
-            Karma Management System
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold leading-none text-parchment drop-shadow-[0_0_60px_rgba(201,168,76,0.6)]">
-            Tích Đức
-            <em className="block not-italic text-gold-light">Hành Thiện</em>
-          </h1>
-          <Ornament className="mt-4 opacity-90" />
-        </div>
-      </div>
-
-      {/* --- PHẦN TRUNG TÂM: ĐIỂM SỐ, NÚT BẤM & THỐNG KÊ (Gộp chung để xích lại gần nhau) --- */}
-      <div className="relative z-10 flex flex-col items-center w-full px-6 pointer-events-none gap-8">
-
-        {stats && (
-          <div className="text-center animate-[fadeIn_0.9s_0.5s_both]">
-            <div className="text-[9px] tracking-[0.3em] text-gold-dim uppercase mb-2 drop-shadow-md">
-              Công đức hiện tại
-            </div>
-            <div className="font-display text-6xl font-bold text-gold-light drop-shadow-[0_0_50px_rgba(201,168,76,0.8)]">
-              {stats.ducTotal - stats.toiTotal}
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col items-center gap-8 pointer-events-auto">
-          {/* Nút bấm */}
-          <div className="flex gap-4 w-full max-w-[280px] animate-[fadeIn_0.9s_0.8s_both]">
-            <button
-              onClick={() => navigate('/karma')}
-              className="flex items-center justify-center flex-1 gap-2 py-3 text-sm transition-all shadow-xl btn-jade shadow-green-900/40 hover:shadow-green-500/60 hover:-translate-y-1"
-            >
-              <LotusIcon className="w-4 h-4 inline-block" /> Ghi đức
-            </button>
-            <button
-              onClick={() => navigate('/karma')}
-              className="flex items-center justify-center flex-1 gap-2 py-3 text-sm transition-all shadow-xl btn-red shadow-red-900/40 hover:shadow-red-500/60 hover:-translate-y-1"
-            >
-              <Zap className="w-4 h-4 inline-block" /> Ghi tội
-            </button>
-          </div>
-
-          {/* Stats Boards */}
-          {stats && (
-            <div className="grid grid-cols-3 gap-4 w-full max-w-[360px] animate-[fadeIn_0.9s_1.1s_both]">
-              {[
-                { label: 'TỔNG ĐỨC', value: stats.ducTotal, color: 'text-jade-light' },
-                { label: 'TỔNG TỘI', value: stats.toiTotal, color: 'text-[#E8A090]' },
-                { label: 'GÕ MÕ', value: stats.moCount, color: 'text-gold-light' }
-              ].map((s) => (
-                <div key={s.label} className="p-4 text-center transition-all bg-[#0a100d]/60 backdrop-blur-md border border-white/10 rounded-2xl hover:bg-[#0a100d]/80 hover:border-gold-dim/30 card">
-                  <div className="text-[9px] text-parchment/60 uppercase tracking-widest mb-1">{s.label}</div>
-                  <div className={`font-display text-2xl font-bold ${s.color}`}>{s.value}</div>
+    return (
+        <>
+            <PageHeading title="Vườn công đức">Chào {user?.name || 'bạn'}. Ghi lại những việc thiện và điều bạn muốn thay đổi.</PageHeading>
+            <div className="garden-grid">
+                <section className="tree-panel tree-background" aria-labelledby="tree-title">
+                    <KarmaTreeCanvas score={score} />
+                    <header className="tree-heading">
+                        <span className="tree-symbol"><Sprout size={18} /></span>
+                        <div><h2 id="tree-title">Cây công đức</h2><p>{growth.label}</p></div>
+                    </header>
+                    <div className="tree-score"><strong>{formatNumber(score)}</strong><span>Điểm ròng</span></div>
+                </section>
+                <div className="garden-aside">
+                    <section className="panel metrics-panel">
+                        <h2>Điểm của bạn</h2>
+                        <dl className="metrics">
+                            {metrics.map(({ label, value, icon: Icon, tone }) => (
+                                <div key={label} className="metric-row">
+                                    <dt><span className={'icon-tile ' + tone}><Icon size={18} /></span>{label}</dt>
+                                    <dd>{formatNumber(value ?? 0)}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                    <section className="journal-actions" aria-label="Ghi vào nhật ký">
+                        <Link className="button primary" to="/karma?new=duc"><Plus size={19} />Ghi đức</Link>
+                        <Link className="button outline-brick" to="/karma?new=toi"><Plus size={19} />Ghi tội</Link>
+                    </section>
                 </div>
-              ))}
             </div>
-          )}
-        </div>
-      </div>
-      
-      {/* Spacer để giữ cho phần trung tâm được đẩy lên một chút khỏi BottomNav */}
-      <div className="h-20" />
-
-    </div>
-  )
+            <section className="recent-section">
+                <header className="section-heading"><h2>Nhật ký gần đây</h2><Link className="text-link" to="/karma">Xem nhật ký <ArrowRight size={16} /></Link></header>
+                <div className="panel recent-panel">
+                    {recent?.length ? recent.map(log => (
+                        <div className="record-row" key={log._id}>
+                            <span className={'icon-tile ' + (log.type === 'duc' ? 'green' : 'brick')}><BookOpen size={18} /></span>
+                            <div className="record-text"><strong>{log.title}</strong><span>{log.category || 'Khác'} · {formatDate(new Date(log.created_at))}</span></div>
+                            <strong className={log.type === 'duc' ? 'green-text' : 'brick-text'}>{log.type === 'duc' ? '+' : '−'}{formatNumber(log.points)}</strong>
+                        </div>
+                    )) : <StatePanel>{failed ? 'Chưa tải được nhật ký.' : recent ? 'Bạn chưa có bản ghi nào.' : 'Đang tải nhật ký…'}</StatePanel>}
+                </div>
+            </section>
+        </>
+    )
 }

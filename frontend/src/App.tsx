@@ -1,9 +1,8 @@
-import { Routes, Route } from 'react-router-dom'
+import { Navigate, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import Layout from '@/components/layout/Layout'
 import ProtectedRoute from '@/routes/ProtectedRoute'
-import LoginPage from '@/pages/LoginPage'
-import RegisterPage from '@/pages/RegisterPage'
+import AuthPage from '@/pages/AuthPage'
 import HomePage from '@/pages/HomePage'
 import KarmaPage from '@/pages/KarmaPage'
 import IncensePage from '@/pages/IncensePage'
@@ -20,21 +19,20 @@ export default function App() {
                 position="top-right"
                 toastOptions={{
                     style: {
-                        background: 'rgba(13, 10, 4, 0.95)',
-                        color: '#F0E6C8',
-                        border: '1px solid rgba(201, 168, 76, 0.3)',
-                        fontSize: '13px',
-                        fontFamily: "'Noto Serif', serif"
+                        background: 'var(--paper)',
+                        color: 'var(--ink)',
+                        border: '1px solid var(--line)',
+                        fontSize: '15px',
+                        boxShadow: 'var(--shadow)'
                     }
                 }}
             />
 
             <Routes>
-                <Route element={<Layout />}>
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
-
-                    <Route element={<ProtectedRoute />}>
+                <Route path="/login" element={<AuthPage key="login" />} />
+                <Route path="/register" element={<AuthPage key="register" register />} />
+                <Route element={<ProtectedRoute />}>
+                    <Route element={<Layout />}>
                         <Route path="/" element={<HomePage />} />
                         <Route path="/karma" element={<KarmaPage />} />
                         <Route path="/incense" element={<IncensePage />} />
@@ -45,6 +43,7 @@ export default function App() {
                         <Route path="/chat" element={<ChatPage />} />
                     </Route>
                 </Route>
+                <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </>
     )
