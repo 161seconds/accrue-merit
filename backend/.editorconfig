@@ -1,2 +1,10 @@
-indent_size = 2;
-indent_style = space;   
+[*.cs]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+
+[*.{csproj,props,slnx}]
+indent_style = space
+indent_size = 2
+insert_final_newline = true

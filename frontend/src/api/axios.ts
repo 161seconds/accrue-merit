@@ -69,7 +69,7 @@ api.interceptors.response.use(
                 if (!refresh_token) throw new Error('No refresh token')
 
                 // Dùng axios gốc, không dùng api instance (tránh loop)
-                const res = await axios.post(`${API_BASE_URL}/refresh-token`, { refresh_token })
+                const res = await axios.post(`${API_BASE_URL}/users/refresh-token`, { refresh_token })
                 const { access_token, refresh_token: new_refresh } = res.data.result
 
                 localStorage.setItem('access_token', access_token)

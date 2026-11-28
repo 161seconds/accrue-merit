@@ -1,87 +1,74 @@
-# AccrueMerit – Karma Management System
+# AccrueMerit
 
-**Project Status:** Production Deployed  
-**Version:** 4.0.0  
+AccrueMerit is a karma journal with a 3D karma tree, daily missions, an incense simulation, and a virtual wooden fish. The React/Vite frontend calls an ASP.NET Core API backed by MongoDB.
 
----
+[Backend feature inventory and API contracts](backend/FUNCTIONAL_INVENTORY.md)
 
-## 1. Executive Summary
-**AccrueMerit** is an innovative, web-based platform designed to simulate the accumulation of merit and the recording of karma. By applying gamification techniques and 3D web visualization, the system helps users track, reflect upon, and improve their daily behavior through highly interactive experiences. This document serves as the project's technical overview, installation guide, and deployment report.
+## Backend structure
 
-## 2. Core Features
-* **Karma Logbooks:** Record positive actions (merit) and track negative behaviors (karma) using predefined or custom tags.
-* **3D Karma Tree (Core Component):** A real-time, dynamic visual representation of the user's current spiritual state. High merit results in a flourishing tree, while negative karma causes it to wither.
-* **Spiritual Simulations:** Interactive audio-visual tools, including a Virtual Wooden Fish (for mindfulness) and Incense Burning simulations.
+The solution follows the Pegaxus project boundaries.
 
-## 3. System Architecture & Technology Stack
-The application is built upon a decoupled, modern MERN-stack architecture utilizing TypeScript across both environments.
+| Project | Responsibility |
+| --- | --- |
+| `AccrueMerit.API` | Controllers, bearer authentication, validation responses, Swagger, CORS, and health |
+| `AccrueMerit.Service` | Account, karma, wish, wooden fish, and mission rules |
+| `AccrueMerit.Repository` | MongoDB context, BSON mappings, indexes, and transactions |
+| `AccrueMerit.Service.Test` | Unit tests and HTTP contract tests against MongoDB |
 
-### Frontend (Client-Side)
-* **Framework:** React with Vite
-* **Language:** TypeScript
-* **3D Rendering:** React Three Fiber / Three.js
-* **Styling:** Tailwind CSS
-* **Production Environment:** [Vercel](https://accrue-merit.vercel.app)
+## Run locally
 
-### Backend (Server-Side)
-* **Runtime & Framework:** Node.js, Express.js
-* **Language:** TypeScript
-* **Architecture Pattern:** Clean/Layered Architecture (Controllers, Services, Models, Routes)
-* **Production Environment:** [Render](https://accrue-merit.onrender.com)
+Install the .NET 10 SDK and Node.js 20 or later. The API uses MongoDB Atlas or a local replica set because updating a karma entry and its score must commit in one transaction.
 
-### Database
-* **Database:** MongoDB Atlas (Cloud DBaaS)
-* **ODM:** Mongoose (Targeting `tichduc_db`)
+1. Reuse `backend/.env` or copy [backend/.env.example](backend/.env.example) to `backend/.env`. Set `MONGODB_URI` to your database and give each JWT secret at least 32 UTF-8 bytes. For a new database, run the command below twice to generate separate secrets.
 
----
-
-## 4. Deployment Report & Technical Resolutions
-During the transition from local development to cloud production, several architectural bottlenecks were identified and resolved to ensure system stability:
-
-* **Module Resolution & Pathing:** The backend was strictly refactored to utilize ES6 Modules (`import`/`export`), resolving initialization errors and `MODULE_NOT_FOUND` exceptions within the layered directory structure.
-* **Production Database Context:** Configured dynamic environment variables (`MONGODB_URI`) to ensure the production build targets the correct cloud cluster (`tichduc_db`) rather than defaulting to local memory databases, resolving empty data array `[]` returns.
-* **Reverse Proxy & Routing Setup:** Replaced local Vite proxy configurations with a strict `vercel.json` rewrite strategy. This ensures all `/api/*` requests from the static Vercel frontend are properly forwarded to the Render backend destination, eliminating 404 Not Found errors.
-* **Cross-Origin Resource Sharing (CORS):** Implemented specific CORS middleware on the Express server to explicitly whitelist the Vercel production domain, securing cross-platform data fetching.
-
----
-
-## 5. Local Setup & Installation Guide
-
-### Prerequisites
-* Node.js (v18 or higher)
-* MongoDB Atlas Account (or local MongoDB instance)
-* Git
-
-### Installation Steps
-
-1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/your-username/accrue-merit.git](https://github.com/your-username/accrue-merit.git)
-   cd accrue-merit
+   node -p "require('node:crypto').randomBytes(32).toString('hex')"
+   ```
 
-### Installation Steps
+2. Start the API from the repository root.
 
-1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/your-username/accrue-merit.git](https://github.com/your-username/accrue-merit.git)
-   cd accrue-merit
+   dotnet run --project backend/AccrueMerit.API
+   ```
 
-### 2. Backend Configuration
+3. In a second terminal, start the frontend.
 
-- cd backend
-- npm install
-Create a .env file in the backend directory based on .env.example (or configure the following variables):
-PORT=5000
+   ```bash
+   npm --prefix frontend ci
+   npm --prefix frontend run dev
+   ```
 
-- cp .env.example .env
+The frontend runs at `http://localhost:5173`. Its Vite proxy forwards `/api` to port 5000. Swagger opens at `http://localhost:5000/api-docs`, and the health endpoint is `http://localhost:5000/health`.
 
-- npm run dev
+### Local MongoDB replica set
 
+If you need a local database, this example listens on port 27018. MongoDB Atlas users can use their existing connection string.
 
+```bash
+docker run --name accrue-mongo -d -p 127.0.0.1:27018:27018 mongo:8.0 --replSet rs0 --bind_ip_all --port 27018
+docker exec accrue-mongo mongosh --port 27018 --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27018"}]})'
+```
 
-### 3. Frontend Configuration
+## Existing MongoDB data
 
-- cd frontend
-- npm install
-- npm run dev
+- Use the same `MONGODB_URI` and database name. The API reads the existing collections, ObjectIds, and settings. Startup creates missing indexes. Mission data continues to come from the existing `missions` collection.
+- Keep the existing JWT secrets and `PASSWORD_SECRET` to preserve active sessions and password verification. The defaults for token lifetimes are `120m` and `100d`.
+- New and changed passwords use the ASP.NET Core Identity hash format. The first successful login upgrades old hashes. An Express rollback would need support for that format.
+- The server serves existing files from `backend/uploads`, or from the volume specified by `UPLOAD_DIR`.
 
+## Verify
+
+```powershell
+dotnet build backend/AccrueMerit.slnx -c Release
+$env:ACCRUE_TEST_MONGODB_URI = 'mongodb://127.0.0.1:27018/?replicaSet=rs0'
+dotnet test backend/AccrueMerit.slnx -c Release
+npm --prefix frontend run build:check
+```
+
+Use a test cluster for `ACCRUE_TEST_MONGODB_URI`. The integration tests create and delete their own databases.
+
+Run the unit tests without MongoDB using `dotnet test backend/AccrueMerit.slnx -c Release --filter "Category!=Integration"`.
+
+## Deploy
+
+For Render, use the Dockerfile with the `backend` directory as the build context. Set the MongoDB and JWT environment variables on the service. The API reads Render's `PORT` and exposes `/health`. Preserve the current backend hostname to keep the Vercel `/api` rewrite working. [Dockerfile](backend/Dockerfile) · [Frontend rewrite](frontend/vercel.json)

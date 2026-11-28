@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AccrueMerit.API/AccrueMerit.API.csproj" />
+  <Project Path="AccrueMerit.Service/AccrueMerit.Service.csproj" />
+  <Project Path="AccrueMerit.Repository/AccrueMerit.Repository.csproj" />
+  <Project Path="AccrueMerit.Service.Test/AccrueMerit.Service.Test.csproj" />
+</Solution>
